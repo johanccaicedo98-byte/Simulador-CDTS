@@ -26,11 +26,13 @@
     .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
     .badge-date { background: rgba(16,185,129,0.15); color: var(--accent); border: 1px solid rgba(16,185,129,0.35); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
 
-    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 24px; }
     .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    .kpi .label { color: var(--muted); font-size: 0.82rem; }
+    .kpi .label { color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .kpi .value { font-size: 1.45rem; font-weight: 700; margin-top: 6px; color: var(--text); }
     .kpi .value.green { color: var(--accent); }
+    .kpi-edit-row { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .kpi-edit-row input { width: 100%; padding: 6px 8px; font-size: 0.85rem; }
 
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 24px; }
     .panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -57,6 +59,7 @@
     th { color: var(--muted); font-weight: 600; background: rgba(30,41,59,0.5); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .positive { color: var(--accent); font-weight: 600; }
+    .inline-monto { width: 130px; padding: 5px 8px; font-size: 0.85rem; text-align: right; }
 
     .charts-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; margin-bottom: 24px; }
     @media (max-width: 850px) { .charts-grid { grid-template-columns: 1fr; } }
@@ -82,15 +85,22 @@
     <header>
       <div>
         <h1>Simulador y Directorio de CDTs en Colombia</h1>
-        <div class="subtitle">Arma tu portafolio, compara entidades y calcula intereses netos con retención en la fuente.</div>
+        <div class="subtitle">Arma tu portafolio, ajusta tu capital total, compara entidades y calcula intereses netos con retención en la fuente.</div>
       </div>
       <div class="badge-date">Tasas de referencia: Diciembre 2026 (Editables)</div>
     </header>
 
     <div class="grid-kpi">
       <div class="kpi">
-        <div class="label">Capital Total Invertido</div>
+        <div class="label">
+          <span>Capital Total Invertido</span>
+          <span style="font-size:0.75rem; color:var(--blue);">Editable</span>
+        </div>
         <div class="value" id="kpiCapital">$0</div>
+        <div class="kpi-edit-row">
+          <input type="number" id="inCapitalTotal" min="100000" step="100000" placeholder="Nuevo capital total" />
+          <button type="button" class="btn-primary" onclick="applyTotalCapital()" style="padding:6px 10px;">Aplicar</button>
+        </div>
       </div>
       <div class="kpi">
         <div class="label">Interés Neto Mensual Equiv.</div>
@@ -225,7 +235,7 @@
       { id: 5, banco: "Davivienda", monto: 2000000000, tasa: 11.75, plazo: 90, pago: "vencimiento" }
     ];
 
-    let cdts = JSON.parse(localStorage.getItem("sim_cdts_co_v2")) || DEFAULT_CDTS;
+    let cdts = JSON.parse(localStorage.getItem("sim_cdts_co_v3")) || DEFAULT_CDTS;
     let allocChart, profitChart;
 
     const fmtCOP = n => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
@@ -248,7 +258,7 @@
     }
 
     function save() {
-      localStorage.setItem("sim_cdts_co_v2", JSON.stringify(cdts));
+      localStorage.setItem("sim_cdts_co_v3", JSON.stringify(cdts));
     }
 
     function renderPortfolio() {
@@ -272,7 +282,9 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${item.banco}</strong></td>
-          <td class="num">${fmtCOP(item.monto)}</td>
+          <td class="num">
+            <input type="number" class="inline-monto" value="${Math.round(item.monto)}" min="10000" step="10000" onchange="updateRowMonto(${item.id}, this.value)" />
+          </td>
           <td class="num">${item.tasa.toFixed(2)}%</td>
           <td class="num">${item.plazo} días</td>
           <td>${item.pago === "mensual" ? "Mensual" : "Al vencimiento"}</td>
@@ -285,12 +297,60 @@
       });
 
       document.getElementById("kpiCapital").textContent = fmtCOP(sumCap);
+      document.getElementById("inCapitalTotal").value = Math.round(sumCap);
       document.getElementById("kpiMensual").textContent = fmtCOP(sumMensual);
       document.getElementById("kpiNeto").textContent = fmtCOP(sumNeto);
       document.getElementById("kpiTasa").textContent = sumCap > 0 ? (sumPond / sumCap).toFixed(2) + "%" : "0.00%";
 
       renderCharts(labels, caps, profits);
     }
+
+    window.updateRowMonto = function(id, val) {
+      const nuevoMonto = parseFloat(val);
+      if (isNaN(nuevoMonto) || nuevoMonto <= 0) {
+        renderPortfolio();
+        return;
+      }
+      cdts = cdts.map(c => c.id === id ? { ...c, monto: nuevoMonto } : c);
+      save();
+      renderPortfolio();
+    };
+
+    window.applyTotalCapital = function() {
+      const targetTotal = parseFloat(document.getElementById("inCapitalTotal").value);
+      if (isNaN(targetTotal) || targetTotal <= 0) return;
+
+      if (cdts.length === 0) {
+        cdts.push({
+          id: Date.now(),
+          banco: "KOA",
+          monto: targetTotal,
+          tasa: 13.38,
+          plazo: 360,
+          pago: "vencimiento"
+        });
+      } else {
+        const currentTotal = cdts.reduce((acc, item) => acc + item.monto, 0);
+        if (currentTotal > 0) {
+          const factor = targetTotal / currentTotal;
+          cdts = cdts.map(item => ({
+            ...item,
+            monto: Math.round(item.monto * factor)
+          }));
+          const diff = targetTotal - cdts.reduce((acc, item) => acc + item.monto, 0);
+          cdts[0].monto += diff;
+        } else {
+          const equalPart = Math.round(targetTotal / cdts.length);
+          cdts = cdts.map((item, idx) => ({
+            ...item,
+            monto: idx === 0 ? targetTotal - equalPart * (cdts.length - 1) : equalPart
+          }));
+        }
+      }
+
+      save();
+      renderPortfolio();
+    };
 
     function renderCharts(labels, caps, profits) {
       const colors = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#6366f1"];
