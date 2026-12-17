@@ -3,902 +3,411 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador de Portafolio Multi-CDT | Colombia</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              dark: '#0f172a',
-              navy: '#1e293b',
-              emerald: '#10b981',
-              emeraldDark: '#059669',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <title>Simulador y Directorio de CDTs en Colombia</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --blue: #3b82f6;
+      --danger: #ef4444;
     }
-    /* Custom scrollbar for table */
-    .table-scroll::-webkit-scrollbar {
-      height: 6px;
-    }
-    .table-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 9999px;
-    }
-    .table-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    /* Smooth transition for inputs */
-    input:focus, select:focus {
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-      border-color: #10b981;
-    }
-    /* Toast animation */
-    @keyframes slideIn {
-      from { transform: translateY(20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .toast-animate {
-      animation: slideIn 0.25s ease-out forwards;
-    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge-date { background: rgba(16,185,129,0.15); color: var(--accent); border: 1px solid rgba(16,185,129,0.35); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .kpi .label { color: var(--muted); font-size: 0.82rem; }
+    .kpi .value { font-size: 1.45rem; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .kpi .value.green { color: var(--accent); }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 24px; }
+    .panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .panel-header h2 { margin: 0; font-size: 1.15rem; }
+
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; }
+    input:focus, select:focus { outline: none; border-color: var(--blue); }
+
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 0.88rem; transition: 0.15s; }
+    .btn-primary { background: var(--accent); color: #052e16; }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #334155; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; padding: 6px 10px; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+
+    .form-add { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr 1.2fr auto; gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 900px) { .form-add { grid-template-columns: 1fr 1fr; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 780px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: rgba(30,41,59,0.5); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .positive { color: var(--accent); font-weight: 600; }
+
+    .charts-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 850px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .chart-box h3 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); }
+
+    .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .entity-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .entity-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .entity-name { font-weight: 700; font-size: 1rem; margin: 0; }
+    .entity-rate { font-size: 1.15rem; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--card-2); color: #cbd5e1; border: 1px solid var(--border); }
+    .tag.rating { color: #93c5fd; border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.12); }
+    .entity-desc { font-size: 0.84rem; color: var(--muted); margin: 4px 0 0; }
+    .entity-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .fogafin { font-size: 0.75rem; color: #94a3b8; }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 12px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Header -->
-  <header class="bg-brand-dark text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Simulador Multi-CDT Colombia</h1>
-          <p class="text-xs sm:text-sm text-slate-400">Gestión de portafolio, tasas E.A., retención en la fuente y liquidez</p>
-        </div>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Simulador y Directorio de CDTs en Colombia</h1>
+        <div class="subtitle">Arma tu portafolio, compara entidades y calcula intereses netos con retención en la fuente.</div>
       </div>
+      <div class="badge-date">Tasas de referencia: Diciembre 2026 (Editables)</div>
+    </header>
 
-      <!-- Global Controls -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5">
-          <label for="globalRetencion" class="text-xs font-medium text-slate-300 whitespace-nowrap">Retefuente (%):</label>
-          <input
-            type="number"
-            id="globalRetencion"
-            step="0.1"
-            min="0"
-            max="35"
-            value="4"
-            class="w-16 bg-slate-900 text-emerald-400 font-semibold text-sm text-center rounded-lg border border-slate-700 py-1"
-            title="Porcentaje de retención en la fuente sobre rendimientos financieros (en Colombia suele ser 4%)"
-          />
-        </div>
-        <button
-          id="btnRestaurar"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl transition cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Restaurar ejemplo
-        </button>
-        <button
-          id="btnExportarCSV"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-sm transition cursor-pointer"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Exportar CSV (Excel)
-        </button>
+    <div class="grid-kpi">
+      <div class="kpi">
+        <div class="label">Capital Total Invertido</div>
+        <div class="value" id="kpiCapital">$0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Interés Neto Mensual Equiv.</div>
+        <div class="value green" id="kpiMensual">$0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Ganancia Neta Total (Plazo)</div>
+        <div class="value green" id="kpiNeto">$0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Tasa E.A. Ponderada</div>
+        <div class="value" id="kpiTasa">0.00%</div>
       </div>
     </div>
-  </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
-
-    <!-- KPI Cards Grid -->
-    <section aria-label="Resumen de indicadores clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-      <!-- KPI 1: Capital Total -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Capital Total Invertido</span>
-          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </span>
-        </div>
-        <p id="kpiCapital" class="text-2xl font-extrabold text-slate-900 tracking-tight">$0</p>
-        <p id="kpiNumCdts" class="text-xs text-slate-500 mt-1.5">0 CDTs activos</p>
-      </div>
-
-      <!-- KPI 2: Rendimiento Neto Mensual -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Flujo Neto Mensual</span>
-          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </span>
-        </div>
-        <p id="kpiMensualNeto" class="text-2xl font-extrabold text-emerald-600 tracking-tight">$0</p>
-        <p class="text-xs text-slate-500 mt-1.5">Equivalente mensual neto combinado</p>
-      </div>
-
-      <!-- KPI 3: Rendimiento Neto Total del Portafolio -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ganancia Neta Total</span>
-          <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-            </svg>
-          </span>
-        </div>
-        <p id="kpiTotalNeto" class="text-2xl font-extrabold text-slate-900 tracking-tight">$0</p>
-        <p id="kpiTasaPonderada" class="text-xs text-blue-600 font-medium mt-1.5">Tasa E.A. ponderada: 0,00%</p>
-      </div>
-
-      <!-- KPI 4: Retención en la Fuente Total -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Retención en la Fuente</span>
-          <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
-            </svg>
-          </span>
-        </div>
-        <p id="kpiRetencionTotal" class="text-2xl font-extrabold text-amber-600 tracking-tight">$0</p>
-        <p id="kpiRetencionLabel" class="text-xs text-slate-500 mt-1.5">4% sobre intereses brutos</p>
-      </div>
-    </section>
-
-    <!-- Charts Section -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Doughnut Chart -->
-      <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
-        <div class="mb-4">
-          <h2 class="text-base font-bold text-slate-900">Distribución de Capital por Banco</h2>
-          <p class="text-xs text-slate-500">Porcentaje y concentración de riesgo en cada entidad</p>
-        </div>
-        <div class="relative flex-1 min-h-[250px] flex items-center justify-center">
-          <canvas id="chartDistribucion"></canvas>
+    <div class="panel">
+      <div class="panel-header">
+        <h2>1. Mi Portafolio de CDTs</h2>
+        <div class="controls-row">
+          <label style="font-size:0.85rem; color:var(--muted);">
+            Retención en la fuente (%):
+            <input type="number" id="retencionInput" value="4" min="0" max="35" step="0.5" style="width:70px; margin-left:4px;" />
+          </label>
+          <button class="btn-secondary" onclick="exportCSV()">Exportar CSV</button>
+          <button class="btn-danger" onclick="resetDemo()">Restablecer ejemplo</button>
         </div>
       </div>
 
-      <!-- Bar Chart -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
-        <div class="mb-4">
-          <h2 class="text-base font-bold text-slate-900">Rendimiento Neto por CDT (COP)</h2>
-          <p class="text-xs text-slate-500">Comparativo de ganancia neta total obtenida en el plazo de cada CDT</p>
-        </div>
-        <div class="relative flex-1 min-h-[250px]">
-          <canvas id="chartRendimiento"></canvas>
-        </div>
-      </div>
-    </section>
+      <form class="form-add" id="cdtForm">
+        <input type="text" id="inBanco" placeholder="Entidad / Banco" required />
+        <input type="number" id="inMonto" placeholder="Monto (COP)" min="100000" step="100000" required />
+        <input type="number" id="inTasa" placeholder="Tasa E.A. %" min="0.1" max="30" step="0.01" required />
+        <input type="number" id="inPlazo" placeholder="Plazo (días)" min="30" max="1800" step="30" value="360" required />
+        <select id="inPago">
+          <option value="vencimiento">Pago al vencimiento</option>
+          <option value="mensual">Pago mensual</option>
+        </select>
+        <button type="submit" class="btn-primary">+ Agregar</button>
+      </form>
 
-    <!-- CDT Editor Section -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Configuración de tu Portafolio</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Edita cada banco, monto, tasa E.A., plazo en días y modalidad de pago. Los cambios se guardan automáticamente.</p>
-        </div>
-        <button
-          id="btnAgregarCDT"
-          type="button"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-brand-dark hover:bg-slate-800 rounded-xl shadow-sm transition cursor-pointer shrink-0"
-        >
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          Agregar CDT
-        </button>
-      </div>
-
-      <!-- Dynamic List of CDT Cards -->
-      <div id="cdtListContainer" class="p-4 sm:p-6 space-y-4 bg-slate-50/60">
-        <!-- Rendered by JS -->
-      </div>
-    </section>
-
-    <!-- Detailed Summary Table -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-      <div class="p-5 sm:p-6 border-b border-slate-100">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900">Tabla Resumen Detallada</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Desglose financiero exacto con conversión a tasa Nominal Mensual Vencida (NMV) e impuestos.</p>
-      </div>
-      <div class="overflow-x-auto table-scroll">
-        <table class="w-full text-sm text-left whitespace-nowrap">
-          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="px-5 py-3.5">Entidad / Banco</th>
-              <th class="px-4 py-3.5">Modalidad</th>
-              <th class="px-4 py-3.5 text-right">Capital</th>
-              <th class="px-4 py-3.5 text-right">Tasa E.A.</th>
-              <th class="px-4 py-3.5 text-right">Tasa Eq. Mensual</th>
-              <th class="px-4 py-3.5 text-center">Plazo</th>
-              <th class="px-4 py-3.5 text-right">Interés Bruto</th>
-              <th class="px-4 py-3.5 text-right">Retención</th>
-              <th class="px-4 py-3.5 text-right">Neto Mensual (Eq.)</th>
-              <th class="px-4 py-3.5 text-right">Neto Total Plazo</th>
-              <th class="px-5 py-3.5 text-right">Valor Final</th>
+              <th>Entidad</th>
+              <th class="num">Monto (COP)</th>
+              <th class="num">Tasa E.A.</th>
+              <th class="num">Plazo</th>
+              <th>Modalidad</th>
+              <th class="num">Interés Bruto</th>
+              <th class="num">Retención</th>
+              <th class="num">Interés Neto</th>
+              <th class="num">Acción</th>
             </tr>
           </thead>
-          <tbody id="summaryTableBody" class="divide-y divide-slate-100 text-slate-700">
-            <!-- Rendered by JS -->
-          </tbody>
-          <tfoot id="summaryTableFoot" class="bg-slate-900 text-white font-semibold text-sm">
-            <!-- Rendered by JS -->
-          </tfoot>
+          <tbody id="cdtTableBody"></tbody>
         </table>
       </div>
-    </section>
+    </div>
 
-    <!-- Financial Notes -->
-    <section class="bg-blue-50/70 border border-blue-100 rounded-2xl p-5 text-xs sm:text-sm text-slate-700 space-y-2">
-      <h3 class="font-bold text-slate-900 flex items-center gap-2">
-        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        Notas sobre la metodología de cálculo en Colombia
-      </h3>
-      <ul class="list-disc pl-5 space-y-1 text-slate-600">
-        <li><strong>Modalidad Mensual:</strong> Convierte la tasa Efectiva Anual a tasa mensual vencida equivalente mediante <code class="bg-white px-1.5 py-0.5 rounded border border-blue-100">(1 + E.A.)^(1/12) - 1</code>. Los intereses no se capitalizan mes a mes y el total del plazo se estima como <code class="bg-white px-1.5 py-0.5 rounded border border-blue-100">(Plazo días / 30) × Interés neto mensual</code>.</li>
-        <li><strong>Modalidad Al vencimiento:</strong> Aplica capitalización compuesta sobre base 360 días: <code class="bg-white px-1.5 py-0.5 rounded border border-blue-100">Capital × ((1 + E.A.)^(Plazo / 360) - 1)</code>, descontando la retención sobre el rendimiento generado.</li>
-        <li><strong>Seguridad y Fogafín:</strong> En Colombia el seguro de depósito cubre hasta $50 millones de pesos por persona en cada entidad financiera inscrita. Para portafolios altos se recomienda diversificar en bancos sólidos y negociar tasas directamente en mesa de dinero.</li>
-      </ul>
-    </section>
+    <div class="charts-grid">
+      <div class="chart-box">
+        <h3>Distribución del Capital por Entidad</h3>
+        <canvas id="allocChart" height="220"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Ganancia Neta por CDT (COP)</h3>
+        <canvas id="profitChart" height="220"></canvas>
+      </div>
+    </div>
 
-  </main>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>2. Directorio de Entidades CDT en Colombia</h2>
+          <div class="subtitle">Filtra por tipo o calificación de riesgo y agrega cualquier entidad con un clic.</div>
+        </div>
+        <div class="controls-row">
+          <select id="filterTipo">
+            <option value="todas">Todos los tipos</option>
+            <option value="Banca Tradicional">Banca Tradicional</option>
+            <option value="Banco Digital">Bancos Digitales</option>
+            <option value="Microfinanzas">Microfinanzas</option>
+            <option value="Financiera">Compañías de Financiamiento</option>
+          </select>
+          <select id="filterRating">
+            <option value="todas">Todas las calificaciones</option>
+            <option value="AAA">AAA (Máxima solidez)</option>
+            <option value="AA+">AA+</option>
+            <option value="AA / A+">AA / A+</option>
+          </select>
+          <input type="text" id="filterSearch" placeholder="Buscar banco..." />
+        </div>
+      </div>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-    Simulador educativo e informativo para portafolios de CDTs en Colombia. Los datos se almacenan localmente en tu navegador.
-  </footer>
-
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+      <div class="dir-grid" id="directoryGrid"></div>
+      <div class="note">
+        *Nota: Las tasas mostradas son valores de referencia a 360 días (diciembre 2026) y pueden variar según el monto, plazo y negociaciones en mesa de dinero. Verifica la tasa vigente directamente con la entidad antes de constituir el CDT.
+      </div>
+    </div>
+  </div>
 
   <script>
-    // =========================================================================
-    // Estado Inicial y Configuración
-    // =========================================================================
-    const STORAGE_KEY = 'simulador_multi_cdt_colombia_v1';
-
-    const DEFAULT_DATA = {
-      retencionPct: 4,
-      cdts: [
-        {
-          id: 'cdt-1',
-          banco: 'KOA',
-          monto: 2000000000,
-          tasaEA: 13.38,
-          plazoDias: 360,
-          modalidad: 'vencimiento'
-        },
-        {
-          id: 'cdt-2',
-          banco: 'Banco Pichincha',
-          monto: 2000000000,
-          tasaEA: 13.10,
-          plazoDias: 360,
-          modalidad: 'mensual'
-        },
-        {
-          id: 'cdt-3',
-          banco: 'Banco W',
-          monto: 2000000000,
-          tasaEA: 13.04,
-          plazoDias: 270,
-          modalidad: 'mensual'
-        },
-        {
-          id: 'cdt-4',
-          banco: 'Bancolombia',
-          monto: 2000000000,
-          tasaEA: 11.88,
-          plazoDias: 180,
-          modalidad: 'vencimiento'
-        },
-        {
-          id: 'cdt-5',
-          banco: 'Davivienda',
-          monto: 2000000000,
-          tasaEA: 12.10,
-          plazoDias: 90,
-          modalidad: 'mensual'
-        }
-      ]
-    };
-
-    const CHART_COLORS = [
-      '#10b981', '#0f172a', '#3b82f6', '#f59e0b', '#8b5cf6',
-      '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#64748b'
+    const DIRECTORY = [
+      { nombre: "KOA", tipo: "Financiera", rating: "AA / A+", tasa: 13.38, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento enfocada en ahorro digital, CDTs de alta tasa y soluciones de liquidez para personas y empresas." },
+      { nombre: "Credifamilia", tipo: "Financiera", rating: "AA / A+", tasa: 13.20, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento especializada en crédito de vivienda de interés social (VIS), crédito de vehículo y captación mediante CDTs." },
+      { nombre: "Bancamía", tipo: "Microfinanzas", rating: "AA+", tasa: 13.12, fogafin: "Sí (hasta $50M)", desc: "Banco de la Fundación Microfinanzas BBVA enfocado en microempresarios, trabajadores independientes y sectores rurales en Colombia." },
+      { nombre: "Banco Pichincha / Pibank", tipo: "Banca Tradicional", rating: "AAA", tasa: 13.10, fogafin: "Sí (hasta $50M)", desc: "Filial del grupo financiero Pichincha; opera banca de personas, crédito automotriz y su marca digital Pibank para ahorro e inversión." },
+      { nombre: "Banco W", tipo: "Microfinanzas", rating: "AA+", tasa: 13.04, fogafin: "Sí (hasta $50M)", desc: "Banco enfocado en inclusión financiera, microcréditos para pequeños negocios, remesas y CDTs competitivos con fuerte presencia regional." },
+      { nombre: "Coltefinanciera", tipo: "Financiera", rating: "AA+", tasa: 12.95, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento dedicada a créditos de libranza, factoring empresarial, ahorro y certificados de depósito a término." },
+      { nombre: "Banco Mundo Mujer", tipo: "Microfinanzas", rating: "AA+", tasa: 12.90, fogafin: "Sí (hasta $50M)", desc: "Banco especializado en microcréditos y servicios de ahorro para microempresarios, especialmente mujeres cabeza de hogar y sector rural." },
+      { nombre: "Banco Finandina", tipo: "Banco Digital", rating: "AA+", tasa: 12.60, fogafin: "Sí (hasta $50M)", desc: "Banco enfocado en banca digital, financiación de vehículos y créditos de consumo con apertura 100% en línea." },
+      { nombre: "Nu Colombia", tipo: "Banco Digital", rating: "AA / A+", tasa: 12.20, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento y banco digital de Nubank; ofrece cuentas con cajitas de ahorro, tarjetas de crédito y opciones de renta fija." },
+      { nombre: "Lulo Bank", tipo: "Banco Digital", rating: "AA / A+", tasa: 12.10, fogafin: "Sí (hasta $50M)", desc: "Banco 100% digital del Grupo Gilinski centrado en cuentas remuneradas, bolsillos de ahorro y créditos ágiles desde app móvil." },
+      { nombre: "Banco Falabella", tipo: "Banca Tradicional", rating: "AAA", tasa: 12.00, fogafin: "Sí (hasta $50M)", desc: "Banco de consumo respaldado por el grupo Falabella, fuerte en tarjetas de crédito, créditos de libre inversión y CDTs." },
+      { nombre: "Bancolombia", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.88, fogafin: "Sí (hasta $50M)", desc: "El banco más grande de Colombia; atiende banca personal, PyMEs, empresas, comercio exterior y mesa de dinero institucional." },
+      { nombre: "Davivienda", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.75, fogafin: "Sí (hasta $50M)", desc: "Uno de los principales bancos del país (Grupo Bolívar); líder en crédito hipotecario, consumo, empresas y servicios digitales (Daviplata)." },
+      { nombre: "Banco de Bogotá", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.70, fogafin: "Sí (hasta $50M)", desc: "Principal entidad del Grupo Aval; amplia trayectoria en banca corporativa, consumo, vivienda y tesorería empresarial." },
+      { nombre: "Banco de Occidente", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.65, fogafin: "Sí (hasta $50M)", desc: "Parte del Grupo Aval, con fuerte presencia en el suroccidente colombiano; enfocado en empresas, leasing, consumo y tesorería." },
+      { nombre: "BBVA Colombia", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.60, fogafin: "Sí (hasta $50M)", desc: "Filial del grupo español BBVA; enfocado en banca minorista, hipotecas, banca corporativa y plataformas de inversión." },
+      { nombre: "Banco Caja Social", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.55, fogafin: "Sí (hasta $50M)", desc: "Banco de la Fundación Grupo Social orientado a hogares, micro y pequeñas empresas, vivienda VIS y ahorro tradicional." },
+      { nombre: "Banco Popular", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.50, fogafin: "Sí (hasta $50M)", desc: "Banco del Grupo Aval especializado en créditos de libranza para empleados públicos y pensionados, además de captación de CDTs." },
+      { nombre: "Banco AV Villas", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.45, fogafin: "Sí (hasta $50M)", desc: "Entidad del Grupo Aval enfocada en crédito hipotecario, consumo, libranzas y soluciones de ahorro para personas." },
+      { nombre: "Banco Agrario", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.40, fogafin: "Sí (hasta $50M)", desc: "Banco estatal con la mayor cobertura rural de Colombia; especializado en crédito agropecuario, sector público y desarrollo regional." }
     ];
 
-    let state = loadState();
-    let chartDistribucion = null;
-    let chartRendimiento = null;
+    const DEFAULT_CDTS = [
+      { id: 1, banco: "KOA", monto: 2000000000, tasa: 13.38, plazo: 360, pago: "vencimiento" },
+      { id: 2, banco: "Banco Pichincha / Pibank", monto: 2000000000, tasa: 13.10, plazo: 360, pago: "mensual" },
+      { id: 3, banco: "Banco W", monto: 2000000000, tasa: 13.04, plazo: 270, pago: "vencimiento" },
+      { id: 4, banco: "Bancolombia", monto: 2000000000, tasa: 11.88, plazo: 180, pago: "mensual" },
+      { id: 5, banco: "Davivienda", monto: 2000000000, tasa: 11.75, plazo: 90, pago: "vencimiento" }
+    ];
 
-    // =========================================================================
-    // Utilidades de Formato y Persistencia
-    // =========================================================================
-    const fmtCOP = new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    });
+    let cdts = JSON.parse(localStorage.getItem("sim_cdts_co_v2")) || DEFAULT_CDTS;
+    let allocChart, profitChart;
 
-    const fmtPct = (num, decimals = 2) =>
-      `${Number(num || 0).toLocaleString('es-CO', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
+    const fmtCOP = n => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.cdts)) {
-            return parsed;
+    function calcCDT(item, retPct) {
+      const iEA = item.tasa / 100;
+      const tAnos = item.plazo / 360;
+      let bruto = 0;
+      if (item.pago === "mensual") {
+        const iMes = Math.pow(1 + iEA, 1 / 12) - 1;
+        const meses = item.plazo / 30;
+        bruto = item.monto * iMes * meses;
+      } else {
+        bruto = item.monto * (Math.pow(1 + iEA, tAnos) - 1);
+      }
+      const ret = bruto * (retPct / 100);
+      const neto = bruto - ret;
+      const mensualNeto = (neto / item.plazo) * 30;
+      return { bruto, ret, neto, mensualNeto };
+    }
+
+    function save() {
+      localStorage.setItem("sim_cdts_co_v2", JSON.stringify(cdts));
+    }
+
+    function renderPortfolio() {
+      const retPct = parseFloat(document.getElementById("retencionInput").value) || 0;
+      const tbody = document.getElementById("cdtTableBody");
+      tbody.innerHTML = "";
+
+      let sumCap = 0, sumNeto = 0, sumMensual = 0, sumPond = 0;
+      const labels = [], caps = [], profits = [];
+
+      cdts.forEach(item => {
+        const c = calcCDT(item, retPct);
+        sumCap += item.monto;
+        sumNeto += c.neto;
+        sumMensual += c.mensualNeto;
+        sumPond += item.monto * item.tasa;
+        labels.push(item.banco);
+        caps.push(item.monto);
+        profits.push(Math.round(c.neto));
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${item.banco}</strong></td>
+          <td class="num">${fmtCOP(item.monto)}</td>
+          <td class="num">${item.tasa.toFixed(2)}%</td>
+          <td class="num">${item.plazo} días</td>
+          <td>${item.pago === "mensual" ? "Mensual" : "Al vencimiento"}</td>
+          <td class="num">${fmtCOP(c.bruto)}</td>
+          <td class="num">-${fmtCOP(c.ret)}</td>
+          <td class="num positive">${fmtCOP(c.neto)}</td>
+          <td class="num"><button class="btn-danger" onclick="removeCDT(${item.id})">Eliminar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("kpiCapital").textContent = fmtCOP(sumCap);
+      document.getElementById("kpiMensual").textContent = fmtCOP(sumMensual);
+      document.getElementById("kpiNeto").textContent = fmtCOP(sumNeto);
+      document.getElementById("kpiTasa").textContent = sumCap > 0 ? (sumPond / sumCap).toFixed(2) + "%" : "0.00%";
+
+      renderCharts(labels, caps, profits);
+    }
+
+    function renderCharts(labels, caps, profits) {
+      const colors = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#6366f1"];
+      if (allocChart) allocChart.destroy();
+      if (profitChart) profitChart.destroy();
+
+      allocChart = new Chart(document.getElementById("allocChart"), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: caps, backgroundColor: colors, borderWidth: 0 }] },
+        options: { plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1", font: { size: 11 } } } } }
+      });
+
+      profitChart = new Chart(document.getElementById("profitChart"), {
+        type: "bar",
+        data: { labels, datasets: [{ label: "Ganancia Neta (COP)", data: profits, backgroundColor: "#10b981", borderRadius: 6 }] },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
           }
         }
-      } catch (e) {
-        console.warn('No se pudo cargar desde localStorage:', e);
-      }
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      });
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
-      }
-    }
+    function renderDirectory() {
+      const tipo = document.getElementById("filterTipo").value;
+      const rating = document.getElementById("filterRating").value;
+      const q = document.getElementById("filterSearch").value.trim().toLowerCase();
+      const grid = document.getElementById("directoryGrid");
+      grid.innerHTML = "";
 
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const bg = type === 'success' ? 'bg-slate-900 text-white border-emerald-500/40' : 'bg-amber-600 text-white border-amber-400';
-      el.className = `toast-animate pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border shadow-lg text-sm font-medium ${bg}`;
-      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span>${msg}`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 250);
-      }, 2600);
-    }
-
-    // =========================================================================
-    // Motor de Cálculo Financiero (Colombia)
-    // =========================================================================
-    function calcularCDT(cdt, retencionPct) {
-      const monto = Math.max(0, Number(cdt.monto) || 0);
-      const ea = Math.max(0, Number(cdt.tasaEA) || 0) / 100;
-      const plazoDias = Math.max(1, Number(cdt.plazoDias) || 30);
-      const retPct = Math.max(0, Math.min(100, Number(retencionPct) || 0)) / 100;
-
-      // Tasa Nominal Mensual Vencida equivalente: (1 + EA)^(1/12) - 1
-      const tasaMensualEq = Math.pow(1 + ea, 1 / 12) - 1;
-      const meses = plazoDias / 30;
-
-      let interesBrutoTotal = 0;
-      let retencionTotal = 0;
-      let interesNetoTotal = 0;
-      let interesNetoMensualEq = 0;
-
-      if (cdt.modalidad === 'mensual') {
-        const interesBrutoMensual = monto * tasaMensualEq;
-        const retencionMensual = interesBrutoMensual * retPct;
-        const interesNetoMensual = interesBrutoMensual - retencionMensual;
-
-        interesBrutoTotal = interesBrutoMensual * meses;
-        retencionTotal = retencionMensual * meses;
-        interesNetoTotal = interesNetoMensual * meses;
-        interesNetoMensualEq = interesNetoMensual;
-      } else {
-        // Pago al vencimiento (capitalización compuesta base 360 días)
-        interesBrutoTotal = monto * (Math.pow(1 + ea, plazoDias / 360) - 1);
-        retencionTotal = interesBrutoTotal * retPct;
-        interesNetoTotal = interesBrutoTotal - retencionTotal;
-        interesNetoMensualEq = meses > 0 ? interesNetoTotal / meses : 0;
-      }
-
-      const valorFinal = monto + interesNetoTotal;
-
-      return {
-        ...cdt,
-        monto,
-        plazoDias,
-        tasaMensualEqPct: tasaMensualEq * 100,
-        interesBrutoTotal,
-        retencionTotal,
-        interesNetoTotal,
-        interesNetoMensualEq,
-        valorFinal
-      };
-    }
-
-    // =========================================================================
-    // Renderizado de la Interfaz
-    // =========================================================================
-    function renderCDTCards() {
-      const container = document.getElementById('cdtListContainer');
-      container.innerHTML = '';
-
-      if (state.cdts.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-10 px-4 bg-white rounded-xl border border-dashed border-slate-300">
-            <p class="text-slate-600 font-medium">No tienes CDTs en tu portafolio.</p>
-            <p class="text-xs text-slate-400 mt-1">Haz clic en "+ Agregar CDT" para comenzar a simular.</p>
-          </div>
-        `;
-        return;
-      }
-
-      state.cdts.forEach((cdt, index) => {
-        const calc = calcularCDT(cdt, state.retencionPct);
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-xl border border-slate-200 p-4 shadow-sm hover:border-emerald-300 transition';
-        card.dataset.id = cdt.id;
-
+      DIRECTORY.filter(e => {
+        if (tipo !== "todas" && e.tipo !== tipo) return false;
+        if (rating !== "todas" && e.rating !== rating) return false;
+        if (q && !e.nombre.toLowerCase().includes(q) && !e.desc.toLowerCase().includes(q)) return false;
+        return true;
+      }).forEach(e => {
+        const card = document.createElement("div");
+        card.className = "entity-card";
         card.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-4 items-end">
-            <!-- Banco -->
-            <div class="lg:col-span-3">
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                ${index + 1}. Banco / Entidad
-              </label>
-              <input
-                type="text"
-                value="${escapeHtml(cdt.banco)}"
-                data-field="banco"
-                placeholder="Ej. Bancolombia"
-                class="w-full px-3 py-2 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg"
-              />
+          <div>
+            <div class="entity-top">
+              <div class="entity-name">${e.nombre}</div>
+              <div class="entity-rate">${e.tasa.toFixed(2)}% E.A.</div>
             </div>
-
-            <!-- Monto COP -->
-            <div class="lg:col-span-3">
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                Monto a invertir (COP)
-              </label>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="10000000"
-                  value="${cdt.monto}"
-                  data-field="monto"
-                  class="w-full pl-7 pr-3 py-2 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg"
-                />
-              </div>
+            <div class="tags">
+              <span class="tag">${e.tipo}</span>
+              <span class="tag rating">Riesgo: ${e.rating}</span>
             </div>
-
-            <!-- Tasa E.A. -->
-            <div class="lg:col-span-1">
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                Tasa E.A.%
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="50"
-                step="0.01"
-                value="${cdt.tasaEA}"
-                data-field="tasaEA"
-                class="w-full px-2.5 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50/40 border border-emerald-200 rounded-lg"
-              />
-            </div>
-
-            <!-- Plazo en días -->
-            <div class="lg:col-span-2">
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                Plazo (días)
-              </label>
-              <input
-                type="number"
-                list="plazosSugeridos"
-                min="30"
-                max="1800"
-                step="30"
-                value="${cdt.plazoDias}"
-                data-field="plazoDias"
-                class="w-full px-3 py-2 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg"
-              />
-            </div>
-
-            <!-- Modalidad -->
-            <div class="lg:col-span-2">
-              <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
-                Pago de intereses
-              </label>
-              <select
-                data-field="modalidad"
-                class="w-full px-3 py-2 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
-              >
-                <option value="mensual" ${cdt.modalidad === 'mensual' ? 'selected' : ''}>Mensual</option>
-                <option value="vencimiento" ${cdt.modalidad === 'vencimiento' ? 'selected' : ''}>Al vencimiento</option>
-              </select>
-            </div>
-
-            <!-- Eliminar -->
-            <div class="lg:col-span-1 flex justify-end">
-              <button
-                type="button"
-                data-action="delete"
-                title="Eliminar este CDT"
-                class="w-full lg:w-10 h-10 inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-300 transition cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
+            <p class="entity-desc">${e.desc}</p>
           </div>
-
-          <!-- Inline mini preview -->
-          <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span>Tasa mensual eq.: <strong class="text-slate-700">${fmtPct(calc.tasaMensualEqPct, 4)}</strong></span>
-            <span>Neto mensual eq.: <strong class="text-emerald-600" data-preview="mensual">${fmtCOP.format(calc.interesNetoMensualEq)}</strong></span>
-            <span>Ganancia neta plazo: <strong class="text-slate-900" data-preview="total">${fmtCOP.format(calc.interesNetoTotal)}</strong></span>
+          <div class="entity-footer">
+            <span class="fogafin">Fogafín: ${e.fogafin}</span>
+            <button class="btn-primary" onclick="loadFromDir('${e.nombre}', ${e.tasa})">+ Agregar</button>
           </div>
         `;
-
-        // Listeners para editar sin perder foco
-        card.querySelectorAll('input, select').forEach(el => {
-          el.addEventListener('input', (e) => {
-            const field = e.target.dataset.field;
-            if (!field) return;
-            const target = state.cdts.find(item => item.id === cdt.id);
-            if (!target) return;
-            if (field === 'banco' || field === 'modalidad') {
-              target[field] = e.target.value;
-            } else {
-              target[field] = parseFloat(e.target.value) || 0;
-            }
-            saveState();
-            updateCalculationsOnly();
-            // Actualizar mini preview de esta tarjeta
-            const updated = calcularCDT(target, state.retencionPct);
-            card.querySelector('[data-preview="mensual"]').textContent = fmtCOP.format(updated.interesNetoMensualEq);
-            card.querySelector('[data-preview="total"]').textContent = fmtCOP.format(updated.interesNetoTotal);
-          });
-        });
-
-        card.querySelector('[data-action="delete"]').addEventListener('click', () => {
-          state.cdts = state.cdts.filter(item => item.id !== cdt.id);
-          saveState();
-          renderAll();
-          showToast('CDT eliminado del portafolio', 'warn');
-        });
-
-        container.appendChild(card);
+        grid.appendChild(card);
       });
     }
 
-    function updateCalculationsOnly() {
-      const results = state.cdts.map(cdt => calcularCDT(cdt, state.retencionPct));
+    window.loadFromDir = function(nombre, tasa) {
+      document.getElementById("inBanco").value = nombre;
+      document.getElementById("inTasa").value = tasa;
+      document.getElementById("inMonto").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
-      // Totales
-      const totalCapital = results.reduce((acc, r) => acc + r.monto, 0);
-      const totalBruto = results.reduce((acc, r) => acc + r.interesBrutoTotal, 0);
-      const totalRetencion = results.reduce((acc, r) => acc + r.retencionTotal, 0);
-      const totalNeto = results.reduce((acc, r) => acc + r.interesNetoTotal, 0);
-      const totalMensualNeto = results.reduce((acc, r) => acc + r.interesNetoMensualEq, 0);
-      const totalFinal = results.reduce((acc, r) => acc + r.valorFinal, 0);
+    window.removeCDT = function(id) {
+      cdts = cdts.filter(c => c.id !== id);
+      save();
+      renderPortfolio();
+    };
 
-      const tasaPonderada = totalCapital > 0
-        ? results.reduce((acc, r) => acc + (r.monto * (Number(r.tasaEA) || 0)), 0) / totalCapital
-        : 0;
+    window.resetDemo = function() {
+      cdts = [...DEFAULT_CDTS];
+      save();
+      renderPortfolio();
+    };
 
-      // Actualizar KPIs
-      document.getElementById('kpiCapital').textContent = fmtCOP.format(totalCapital);
-      document.getElementById('kpiNumCdts').textContent = `${results.length} ${results.length === 1 ? 'CDT activo' : 'CDTs activos'}`;
-      document.getElementById('kpiMensualNeto').textContent = fmtCOP.format(totalMensualNeto);
-      document.getElementById('kpiTotalNeto').textContent = fmtCOP.format(totalNeto);
-      document.getElementById('kpiTasaPonderada').textContent = `Tasa E.A. ponderada: ${fmtPct(tasaPonderada, 2)}`;
-      document.getElementById('kpiRetencionTotal').textContent = fmtCOP.format(totalRetencion);
-      document.getElementById('kpiRetencionLabel').textContent = `${state.retencionPct}% sobre intereses brutos`;
-
-      // Actualizar Tabla Resumen
-      const tbody = document.getElementById('summaryTableBody');
-      tbody.innerHTML = '';
-
-      if (results.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="px-5 py-8 text-center text-slate-400">Sin datos para mostrar</td></tr>`;
-      } else {
-        results.forEach(r => {
-          const badge = r.modalidad === 'mensual'
-            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Mensual</span>`
-            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">Al vencimiento</span>`;
-
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50/80 transition';
-          tr.innerHTML = `
-            <td class="px-5 py-3.5 font-semibold text-slate-900">${escapeHtml(r.banco || 'Sin nombre')}</td>
-            <td class="px-4 py-3.5">${badge}</td>
-            <td class="px-4 py-3.5 text-right font-medium">${fmtCOP.format(r.monto)}</td>
-            <td class="px-4 py-3.5 text-right text-emerald-700 font-semibold">${fmtPct(r.tasaEA, 2)}</td>
-            <td class="px-4 py-3.5 text-right text-slate-500">${fmtPct(r.tasaMensualEqPct, 4)}</td>
-            <td class="px-4 py-3.5 text-center">${r.plazoDias} días</td>
-            <td class="px-4 py-3.5 text-right">${fmtCOP.format(r.interesBrutoTotal)}</td>
-            <td class="px-4 py-3.5 text-right text-amber-600">-${fmtCOP.format(r.retencionTotal)}</td>
-            <td class="px-4 py-3.5 text-right font-medium text-emerald-600">${fmtCOP.format(r.interesNetoMensualEq)}</td>
-            <td class="px-4 py-3.5 text-right font-bold text-slate-900">${fmtCOP.format(r.interesNetoTotal)}</td>
-            <td class="px-5 py-3.5 text-right font-bold text-slate-900">${fmtCOP.format(r.valorFinal)}</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
-      const tfoot = document.getElementById('summaryTableFoot');
-      tfoot.innerHTML = `
-        <tr>
-          <td class="px-5 py-3.5" colspan="2">TOTAL PORTAFOLIO</td>
-          <td class="px-4 py-3.5 text-right">${fmtCOP.format(totalCapital)}</td>
-          <td class="px-4 py-3.5 text-right text-emerald-400">${fmtPct(tasaPonderada, 2)}</td>
-          <td class="px-4 py-3.5 text-right text-slate-400">—</td>
-          <td class="px-4 py-3.5 text-center text-slate-400">—</td>
-          <td class="px-4 py-3.5 text-right">${fmtCOP.format(totalBruto)}</td>
-          <td class="px-4 py-3.5 text-right text-amber-400">-${fmtCOP.format(totalRetencion)}</td>
-          <td class="px-4 py-3.5 text-right text-emerald-400">${fmtCOP.format(totalMensualNeto)}</td>
-          <td class="px-4 py-3.5 text-right text-emerald-300">${fmtCOP.format(totalNeto)}</td>
-          <td class="px-5 py-3.5 text-right">${fmtCOP.format(totalFinal)}</td>
-        </tr>
-      `;
-
-      updateCharts(results);
-    }
-
-    function updateCharts(results) {
-      const labels = results.map(r => r.banco || 'Sin nombre');
-      const capitalData = results.map(r => r.monto);
-      const netoData = results.map(r => Math.round(r.interesNetoTotal));
-      const bgColors = results.map((_, idx) => CHART_COLORS[idx % CHART_COLORS.length]);
-
-      // 1. Gráfico de dona: Distribución de capital
-      const ctxDist = document.getElementById('chartDistribucion').getContext('2d');
-      if (chartDistribucion) {
-        chartDistribucion.data.labels = labels;
-        chartDistribucion.data.datasets[0].data = capitalData;
-        chartDistribucion.data.datasets[0].backgroundColor = bgColors;
-        chartDistribucion.update();
-      } else {
-        chartDistribucion = new Chart(ctxDist, {
-          type: 'doughnut',
-          data: {
-            labels,
-            datasets: [{
-              data: capitalData,
-              backgroundColor: bgColors,
-              borderWidth: 2,
-              borderColor: '#ffffff',
-              hoverOffset: 8
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: {
-                  boxWidth: 12,
-                  padding: 12,
-                  font: { family: 'Inter', size: 11 }
-                }
-              },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => {
-                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                    const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
-                    return ` ${ctx.label}: ${fmtCOP.format(ctx.raw)} (${pct}%)`;
-                  }
-                }
-              }
-            }
-          }
-        });
-      }
-
-      // 2. Gráfico de barras: Rendimiento neto
-      const ctxRend = document.getElementById('chartRendimiento').getContext('2d');
-      if (chartRendimiento) {
-        chartRendimiento.data.labels = labels;
-        chartRendimiento.data.datasets[0].data = netoData;
-        chartRendimiento.data.datasets[0].backgroundColor = bgColors;
-        chartRendimiento.update();
-      } else {
-        chartRendimiento = new Chart(ctxRend, {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Ganancia Neta Total (COP)',
-              data: netoData,
-              backgroundColor: bgColors,
-              borderRadius: 8,
-              maxBarThickness: 48
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ` Neto plazo: ${fmtCOP.format(ctx.raw)}`
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                grid: { color: '#f1f5f9' },
-                ticks: {
-                  font: { family: 'Inter', size: 11 },
-                  callback: (val) => {
-                    if (val >= 1e6) return `$${(val / 1e6).toFixed(0)}M`;
-                    if (val >= 1e3) return `$${(val / 1e3).toFixed(0)}K`;
-                    return `$${val}`;
-                  }
-                }
-              },
-              x: {
-                grid: { display: false },
-                ticks: { font: { family: 'Inter', size: 11 } }
-              }
-            }
-          }
-        });
-      }
-    }
-
-    function renderAll() {
-      document.getElementById('globalRetencion').value = state.retencionPct;
-      renderCDTCards();
-      updateCalculationsOnly();
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    // =========================================================================
-    // Exportar a CSV (Excel)
-    // =========================================================================
-    function exportarCSV() {
-      const results = state.cdts.map(cdt => calcularCDT(cdt, state.retencionPct));
-      const headers = [
-        'Entidad / Banco',
-        'Modalidad',
-        'Capital (COP)',
-        'Tasa E.A. (%)',
-        'Tasa Eq. Mensual (%)',
-        'Plazo (días)',
-        'Interés Bruto (COP)',
-        `Retención ${state.retencionPct}% (COP)`,
-        'Neto Mensual Eq. (COP)',
-        'Neto Total Plazo (COP)',
-        'Valor Final (COP)'
-      ];
-
-      const rows = results.map(r => [
-        `"${String(r.banco).replace(/"/g, '""')}"`,
-        r.modalidad === 'mensual' ? 'Mensual' : 'Al vencimiento',
-        Math.round(r.monto),
-        r.tasaEA.toFixed(2),
-        r.tasaMensualEqPct.toFixed(4),
-        r.plazoDias,
-        Math.round(r.interesBrutoTotal),
-        Math.round(r.retencionTotal),
-        Math.round(r.interesNetoMensualEq),
-        Math.round(r.interesNetoTotal),
-        Math.round(r.valorFinal)
-      ]);
-
-      // BOM UTF-8 para que Excel abra bien las tildes y eñes
-      const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `portafolio_cdts_colombia_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
+    window.exportCSV = function() {
+      const retPct = parseFloat(document.getElementById("retencionInput").value) || 0;
+      let csv = "Entidad,Monto COP,Tasa EA %,Plazo Dias,Modalidad,Interes Bruto,Retencion,Interes Neto\n";
+      cdts.forEach(item => {
+        const c = calcCDT(item, retPct);
+        csv += `"${item.banco}",${item.monto},${item.tasa},${item.plazo},${item.pago},${Math.round(c.bruto)},${Math.round(c.ret)},${Math.round(c.neto)}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "simulador-cdts-colombia.csv";
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Archivo CSV descargado para Excel');
-    }
+    };
 
-    // =========================================================================
-    // Event Listeners Globales
-    // =========================================================================
-    document.getElementById('btnAgregarCDT').addEventListener('click', () => {
-      state.cdts.push({
-        id: 'cdt-' + Date.now(),
-        banco: 'Nuevo Banco',
-        monto: 1000000000,
-        tasaEA: 12.00,
-        plazoDias: 360,
-        modalidad: 'mensual'
+    document.getElementById("cdtForm").addEventListener("submit", e => {
+      e.preventDefault();
+      cdts.push({
+        id: Date.now(),
+        banco: document.getElementById("inBanco").value.trim(),
+        monto: parseFloat(document.getElementById("inMonto").value),
+        tasa: parseFloat(document.getElementById("inTasa").value),
+        plazo: parseInt(document.getElementById("inPlazo").value, 10),
+        pago: document.getElementById("inPago").value
       });
-      saveState();
-      renderAll();
-      showToast('Nuevo CDT agregado');
+      save();
+      renderPortfolio();
+      e.target.reset();
+      document.getElementById("inPlazo").value = 360;
     });
 
-    document.getElementById('globalRetencion').addEventListener('input', (e) => {
-      state.retencionPct = parseFloat(e.target.value) || 0;
-      saveState();
-      renderCDTCards();
-      updateCalculationsOnly();
-    });
+    document.getElementById("retencionInput").addEventListener("input", renderPortfolio);
+    document.getElementById("filterTipo").addEventListener("change", renderDirectory);
+    document.getElementById("filterRating").addEventListener("change", renderDirectory);
+    document.getElementById("filterSearch").addEventListener("input", renderDirectory);
 
-    document.getElementById('btnRestaurar').addEventListener('click', () => {
-      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
-      saveState();
-      renderAll();
-      showToast('Ejemplo de $10.000 millones restaurado');
-    });
-
-    document.getElementById('btnExportarCSV').addEventListener('click', exportarCSV);
-
-    // Inicio
-    window.addEventListener('DOMContentLoaded', renderAll);
+    renderPortfolio();
+    renderDirectory();
   </script>
-
-  <!-- Sugerencias de plazos para el input de días -->
-  <datalist id="plazosSugeridos">
-    <option value="90"></option>
-    <option value="180"></option>
-    <option value="270"></option>
-    <option value="360"></option>
-    <option value="540"></option>
-    <option value="720"></option>
-  </datalist>
 </body>
 </html>
