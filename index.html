@@ -50,7 +50,7 @@
     .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; padding: 6px 10px; }
     .btn-danger:hover { background: var(--danger); color: #fff; }
 
-    .form-add { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr 1.2fr auto; gap: 10px; margin-bottom: 18px; }
+    .form-add { display: grid; grid-template-columns: 1.8fr 1.3fr 1fr 1fr 1.2fr auto; gap: 10px; margin-bottom: 18px; }
     @media (max-width: 900px) { .form-add { grid-template-columns: 1fr 1fr; } }
 
     .table-wrap { overflow-x: auto; }
@@ -66,7 +66,7 @@
     .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .chart-box h3 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); }
 
-    .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
     .entity-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
     .entity-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .entity-name { font-weight: 700; font-size: 1rem; margin: 0; }
@@ -74,6 +74,9 @@
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--card-2); color: #cbd5e1; border: 1px solid var(--border); }
     .tag.rating { color: #93c5fd; border-color: rgba(59,130,246,0.4); background: rgba(59,130,246,0.12); }
+    .plazo-mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; background: rgba(17,24,39,0.75); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 0.74rem; text-align: center; }
+    .plazo-mini span { display: block; color: var(--muted); }
+    .plazo-mini strong { color: #e2e8f0; }
     .entity-desc { font-size: 0.84rem; color: var(--muted); margin: 4px 0 0; }
     .entity-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--border); }
     .fogafin { font-size: 0.75rem; color: #94a3b8; }
@@ -85,9 +88,9 @@
     <header>
       <div>
         <h1>Simulador y Directorio de CDTs en Colombia</h1>
-        <div class="subtitle">Arma tu portafolio, ajusta tu capital total, compara entidades y calcula intereses netos con retención en la fuente.</div>
+        <div class="subtitle">Tasas dinámicas según plazo, edición de capital total y cálculo de intereses netos con retención en la fuente.</div>
       </div>
-      <div class="badge-date">Tasas de referencia: Diciembre 2026 (Editables)</div>
+      <div class="badge-date">Tasas por plazo: Diciembre 2026 (Editables)</div>
     </header>
 
     <div class="grid-kpi">
@@ -130,10 +133,17 @@
       </div>
 
       <form class="form-add" id="cdtForm">
-        <input type="text" id="inBanco" placeholder="Entidad / Banco" required />
+        <input type="text" id="inBanco" list="bancosList" placeholder="Entidad / Banco" required />
+        <datalist id="bancosList"></datalist>
         <input type="number" id="inMonto" placeholder="Monto (COP)" min="100000" step="100000" required />
+        <select id="inPlazo">
+          <option value="90">90 días (3 meses)</option>
+          <option value="180">180 días (6 meses)</option>
+          <option value="270">270 días (9 meses)</option>
+          <option value="360" selected>360 días (12 meses)</option>
+          <option value="540">540 días (18 meses)</option>
+        </select>
         <input type="number" id="inTasa" placeholder="Tasa E.A. %" min="0.1" max="30" step="0.01" required />
-        <input type="number" id="inPlazo" placeholder="Plazo (días)" min="30" max="1800" step="30" value="360" required />
         <select id="inPago">
           <option value="vencimiento">Pago al vencimiento</option>
           <option value="mensual">Pago mensual</option>
@@ -175,10 +185,17 @@
     <div class="panel">
       <div class="panel-header">
         <div>
-          <h2>2. Directorio de Entidades CDT en Colombia</h2>
-          <div class="subtitle">Filtra por tipo o calificación de riesgo y agrega cualquier entidad con un clic.</div>
+          <h2>2. Directorio de Entidades CDT en Colombia (Según Plazo)</h2>
+          <div class="subtitle">Cambia el plazo de consulta para ver qué tasa paga cada entidad y agregarla con un clic.</div>
         </div>
         <div class="controls-row">
+          <select id="dirPlazoView">
+            <option value="90">Ver tasas a 90 días</option>
+            <option value="180">Ver tasas a 180 días</option>
+            <option value="270">Ver tasas a 270 días</option>
+            <option value="360" selected>Ver tasas a 360 días</option>
+            <option value="540">Ver tasas a >360 días</option>
+          </select>
           <select id="filterTipo">
             <option value="todas">Todos los tipos</option>
             <option value="Banca Tradicional">Banca Tradicional</option>
@@ -198,47 +215,70 @@
 
       <div class="dir-grid" id="directoryGrid"></div>
       <div class="note">
-        *Nota: Las tasas mostradas son valores de referencia a 360 días (diciembre 2026) y pueden variar según el monto, plazo y negociaciones en mesa de dinero. Verifica la tasa vigente directamente con la entidad antes de constituir el CDT.
+        *Nota: Las tasas por plazo son valores de referencia (diciembre 2026) y pueden variar según el monto, promociones digitales o negociación en mesa de dinero. Al cambiar el plazo en el formulario, la tasa se ajusta automáticamente según la entidad elegida, pero puedes editarla manualmente si lo deseas.
       </div>
     </div>
   </div>
 
   <script>
     const DIRECTORY = [
-      { nombre: "KOA", tipo: "Financiera", rating: "AA / A+", tasa: 13.38, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento enfocada en ahorro digital, CDTs de alta tasa y soluciones de liquidez para personas y empresas." },
-      { nombre: "Credifamilia", tipo: "Financiera", rating: "AA / A+", tasa: 13.20, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento especializada en crédito de vivienda de interés social (VIS), crédito de vehículo y captación mediante CDTs." },
-      { nombre: "Bancamía", tipo: "Microfinanzas", rating: "AA+", tasa: 13.12, fogafin: "Sí (hasta $50M)", desc: "Banco de la Fundación Microfinanzas BBVA enfocado en microempresarios, trabajadores independientes y sectores rurales en Colombia." },
-      { nombre: "Banco Pichincha / Pibank", tipo: "Banca Tradicional", rating: "AAA", tasa: 13.10, fogafin: "Sí (hasta $50M)", desc: "Filial del grupo financiero Pichincha; opera banca de personas, crédito automotriz y su marca digital Pibank para ahorro e inversión." },
-      { nombre: "Banco W", tipo: "Microfinanzas", rating: "AA+", tasa: 13.04, fogafin: "Sí (hasta $50M)", desc: "Banco enfocado en inclusión financiera, microcréditos para pequeños negocios, remesas y CDTs competitivos con fuerte presencia regional." },
-      { nombre: "Coltefinanciera", tipo: "Financiera", rating: "AA+", tasa: 12.95, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento dedicada a créditos de libranza, factoring empresarial, ahorro y certificados de depósito a término." },
-      { nombre: "Banco Mundo Mujer", tipo: "Microfinanzas", rating: "AA+", tasa: 12.90, fogafin: "Sí (hasta $50M)", desc: "Banco especializado en microcréditos y servicios de ahorro para microempresarios, especialmente mujeres cabeza de hogar y sector rural." },
-      { nombre: "Banco Finandina", tipo: "Banco Digital", rating: "AA+", tasa: 12.60, fogafin: "Sí (hasta $50M)", desc: "Banco enfocado en banca digital, financiación de vehículos y créditos de consumo con apertura 100% en línea." },
-      { nombre: "Nu Colombia", tipo: "Banco Digital", rating: "AA / A+", tasa: 12.20, fogafin: "Sí (hasta $50M)", desc: "Compañía de financiamiento y banco digital de Nubank; ofrece cuentas con cajitas de ahorro, tarjetas de crédito y opciones de renta fija." },
-      { nombre: "Lulo Bank", tipo: "Banco Digital", rating: "AA / A+", tasa: 12.10, fogafin: "Sí (hasta $50M)", desc: "Banco 100% digital del Grupo Gilinski centrado en cuentas remuneradas, bolsillos de ahorro y créditos ágiles desde app móvil." },
-      { nombre: "Banco Falabella", tipo: "Banca Tradicional", rating: "AAA", tasa: 12.00, fogafin: "Sí (hasta $50M)", desc: "Banco de consumo respaldado por el grupo Falabella, fuerte en tarjetas de crédito, créditos de libre inversión y CDTs." },
-      { nombre: "Bancolombia", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.88, fogafin: "Sí (hasta $50M)", desc: "El banco más grande de Colombia; atiende banca personal, PyMEs, empresas, comercio exterior y mesa de dinero institucional." },
-      { nombre: "Davivienda", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.75, fogafin: "Sí (hasta $50M)", desc: "Uno de los principales bancos del país (Grupo Bolívar); líder en crédito hipotecario, consumo, empresas y servicios digitales (Daviplata)." },
-      { nombre: "Banco de Bogotá", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.70, fogafin: "Sí (hasta $50M)", desc: "Principal entidad del Grupo Aval; amplia trayectoria en banca corporativa, consumo, vivienda y tesorería empresarial." },
-      { nombre: "Banco de Occidente", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.65, fogafin: "Sí (hasta $50M)", desc: "Parte del Grupo Aval, con fuerte presencia en el suroccidente colombiano; enfocado en empresas, leasing, consumo y tesorería." },
-      { nombre: "BBVA Colombia", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.60, fogafin: "Sí (hasta $50M)", desc: "Filial del grupo español BBVA; enfocado en banca minorista, hipotecas, banca corporativa y plataformas de inversión." },
-      { nombre: "Banco Caja Social", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.55, fogafin: "Sí (hasta $50M)", desc: "Banco de la Fundación Grupo Social orientado a hogares, micro y pequeñas empresas, vivienda VIS y ahorro tradicional." },
-      { nombre: "Banco Popular", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.50, fogafin: "Sí (hasta $50M)", desc: "Banco del Grupo Aval especializado en créditos de libranza para empleados públicos y pensionados, además de captación de CDTs." },
-      { nombre: "Banco AV Villas", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.45, fogafin: "Sí (hasta $50M)", desc: "Entidad del Grupo Aval enfocada en crédito hipotecario, consumo, libranzas y soluciones de ahorro para personas." },
-      { nombre: "Banco Agrario", tipo: "Banca Tradicional", rating: "AAA", tasa: 11.40, fogafin: "Sí (hasta $50M)", desc: "Banco estatal con la mayor cobertura rural de Colombia; especializado en crédito agropecuario, sector público y desarrollo regional." }
+      { nombre: "KOA", tipo: "Financiera", rating: "AA / A+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.20, 180: 12.60, 270: 13.05, 360: 13.38, 540: 13.40 }, desc: "Compañía de financiamiento enfocada en ahorro digital, CDTs competitivos y soluciones de liquidez." },
+      { nombre: "Credifamilia", tipo: "Financiera", rating: "AA / A+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.45, 180: 12.35, 270: 12.80, 360: 13.20, 540: 13.25 }, desc: "Compañía de financiamiento especializada en vivienda VIS, crédito de vehículo y captación mediante CDTs." },
+      { nombre: "Bancamía", tipo: "Microfinanzas", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.65, 180: 12.45, 270: 12.85, 360: 13.12, 540: 13.18 }, desc: "Banco de la Fundación Microfinanzas BBVA enfocado en microempresarios, independientes y sector rural." },
+      { nombre: "Banco Pichincha / Pibank", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.80, 180: 12.55, 270: 12.95, 360: 13.50, 540: 13.20 }, desc: "Filial del grupo Pichincha; opera banca de personas, crédito automotriz y su oferta digital Pibank." },
+      { nombre: "Banco W", tipo: "Microfinanzas", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.75, 180: 12.40, 270: 12.75, 360: 13.04, 540: 13.14 }, desc: "Banco enfocado en inclusión financiera, microcréditos para pequeños negocios y CDTs con presencia regional." },
+      { nombre: "Coltefinanciera", tipo: "Financiera", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.55, 180: 12.30, 270: 12.65, 360: 12.95, 540: 13.38 }, desc: "Compañía de financiamiento dedicada a libranzas, factoring empresarial, ahorro y certificados a término." },
+      { nombre: "Banco Mundo Mujer", tipo: "Microfinanzas", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.50, 180: 12.25, 270: 12.60, 360: 12.90, 540: 12.95 }, desc: "Banco especializado en microcréditos y ahorro para microempresarios y sectores productivos locales." },
+      { nombre: "Banco Finandina", tipo: "Banco Digital", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 12.26, 180: 12.50, 270: 12.90, 360: 13.34, 540: 13.10 }, desc: "Banco enfocado en banca digital, financiación de vehículos y créditos de consumo con apertura en línea." },
+      { nombre: "Mibanco", tipo: "Microfinanzas", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 12.17, 180: 12.69, 270: 13.00, 360: 13.29, 540: 13.20 }, desc: "Entidad especializada en microfinanzas y inclusión financiera con tasas competitivas en plazos cortos y medios." },
+      { nombre: "Banco Serfinanza", tipo: "Banca Tradicional", rating: "AA+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.85, 180: 12.70, 270: 12.68, 360: 12.63, 540: 12.60 }, desc: "Banco con enfoque en consumo, libranza, soluciones digitales y productos de captación competitivos." },
+      { nombre: "Banco Contactar", tipo: "Microfinanzas", rating: "AA / A+", fogafin: "Sí (hasta $50M)", tasas: { 90: 11.70, 180: 12.66, 270: 12.75, 360: 12.82, 540: 12.85 }, desc: "Entidad enfocada en microcrédito, ahorro y desarrollo de pequeños negocios en zonas urbanas y rurales." },
+      { nombre: "Nu Colombia", tipo: "Banco Digital", rating: "AA / A+", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.80, 180: 11.50, 270: 11.90, 360: 12.20, 540: 12.25 }, desc: "Compañía de financiamiento y banco digital de Nubank; ofrece productos de ahorro y opciones de renta fija." },
+      { nombre: "Lulo Bank", tipo: "Banco Digital", rating: "AA / A+", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.70, 180: 11.40, 270: 11.80, 360: 12.10, 540: 12.15 }, desc: "Banco 100% digital del Grupo Gilinski centrado en cuentas remuneradas, bolsillos y ahorro desde app móvil." },
+      { nombre: "Banco Falabella", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.60, 180: 11.25, 270: 11.65, 360: 12.00, 540: 12.05 }, desc: "Banco de consumo respaldado por el grupo Falabella, fuerte en tarjetas de crédito, libre inversión y CDTs." },
+      { nombre: "Bancolombia", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.40, 180: 11.05, 270: 11.50, 360: 11.88, 540: 11.95 }, desc: "El banco más grande de Colombia; atiende banca personal, PyMEs, empresas, comercio exterior y tesorería." },
+      { nombre: "Davivienda", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.35, 180: 10.95, 270: 11.40, 360: 11.75, 540: 11.80 }, desc: "Uno de los principales bancos del país; líder en hipotecario, consumo, empresas y servicios digitales." },
+      { nombre: "Banco de Bogotá", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.50, 180: 11.30, 270: 12.10, 360: 13.37, 540: 12.40 }, desc: "Principal entidad del Grupo Aval; amplia trayectoria en banca corporativa, consumo, vivienda y tesorería." },
+      { nombre: "Banco de Occidente", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.25, 180: 10.85, 270: 11.30, 360: 11.65, 540: 11.70 }, desc: "Parte del Grupo Aval, con fuerte presencia en el suroccidente colombiano; enfocado en empresas y consumo." },
+      { nombre: "BBVA Colombia", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.20, 180: 10.80, 270: 11.25, 360: 11.60, 540: 11.65 }, desc: "Filial del grupo BBVA; enfocado en banca minorista, hipotecas, banca corporativa y plataformas de inversión." },
+      { nombre: "Banco Caja Social", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.15, 180: 10.75, 270: 11.20, 360: 11.55, 540: 11.60 }, desc: "Banco de la Fundación Grupo Social orientado a hogares, micro y pequeñas empresas, VIS y ahorro tradicional." },
+      { nombre: "Banco Popular", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.10, 180: 10.70, 270: 11.15, 360: 11.50, 540: 11.55 }, desc: "Banco del Grupo Aval especializado en libranzas para empleados públicos y pensionados, además de CDTs." },
+      { nombre: "Banco AV Villas", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.05, 180: 10.65, 270: 11.10, 360: 11.45, 540: 11.50 }, desc: "Entidad del Grupo Aval enfocada en crédito hipotecario, consumo, libranzas y soluciones de ahorro." },
+      { nombre: "Banco Agrario", tipo: "Banca Tradicional", rating: "AAA", fogafin: "Sí (hasta $50M)", tasas: { 90: 10.00, 180: 10.60, 270: 11.05, 360: 11.40, 540: 11.45 }, desc: "Banco estatal con la mayor cobertura rural de Colombia; especializado en crédito agropecuario y sector público." }
     ];
 
     const DEFAULT_CDTS = [
       { id: 1, banco: "KOA", monto: 2000000000, tasa: 13.38, plazo: 360, pago: "vencimiento" },
-      { id: 2, banco: "Banco Pichincha / Pibank", monto: 2000000000, tasa: 13.10, plazo: 360, pago: "mensual" },
-      { id: 3, banco: "Banco W", monto: 2000000000, tasa: 13.04, plazo: 270, pago: "vencimiento" },
-      { id: 4, banco: "Bancolombia", monto: 2000000000, tasa: 11.88, plazo: 180, pago: "mensual" },
-      { id: 5, banco: "Davivienda", monto: 2000000000, tasa: 11.75, plazo: 90, pago: "vencimiento" }
+      { id: 2, banco: "Banco Pichincha / Pibank", monto: 2000000000, tasa: 13.50, plazo: 360, pago: "mensual" },
+      { id: 3, banco: "Banco W", monto: 2000000000, tasa: 12.75, plazo: 270, pago: "vencimiento" },
+      { id: 4, banco: "Bancolombia", monto: 2000000000, tasa: 11.05, plazo: 180, pago: "mensual" },
+      { id: 5, banco: "Davivienda", monto: 2000000000, tasa: 10.35, plazo: 90, pago: "vencimiento" }
     ];
 
-    let cdts = JSON.parse(localStorage.getItem("sim_cdts_co_v3")) || DEFAULT_CDTS;
+    let cdts = JSON.parse(localStorage.getItem("sim_cdts_co_v4")) || DEFAULT_CDTS;
     let allocChart, profitChart;
 
     const fmtCOP = n => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
+
+    function getRateByPlazo(nombreBanco, plazoDias) {
+      const entity = DIRECTORY.find(e => e.nombre.toLowerCase() === (nombreBanco || "").trim().toLowerCase());
+      if (!entity) return null;
+      const p = parseInt(plazoDias, 10) || 360;
+      if (p <= 120) return entity.tasas[90];
+      if (p <= 210) return entity.tasas[180];
+      if (p <= 300) return entity.tasas[270];
+      if (p <= 420) return entity.tasas[360];
+      return entity.tasas[540];
+    }
+
+    function syncFormRateWithPlazo() {
+      const banco = document.getElementById("inBanco").value;
+      const plazo = document.getElementById("inPlazo").value;
+      const rate = getRateByPlazo(banco, plazo);
+      if (rate !== null) {
+        document.getElementById("inTasa").value = rate.toFixed(2);
+      }
+    }
 
     function calcCDT(item, retPct) {
       const iEA = item.tasa / 100;
@@ -258,7 +298,7 @@
     }
 
     function save() {
-      localStorage.setItem("sim_cdts_co_v3", JSON.stringify(cdts));
+      localStorage.setItem("sim_cdts_co_v4", JSON.stringify(cdts));
     }
 
     function renderPortfolio() {
@@ -377,6 +417,7 @@
     }
 
     function renderDirectory() {
+      const plazoSel = parseInt(document.getElementById("dirPlazoView").value, 10) || 360;
       const tipo = document.getElementById("filterTipo").value;
       const rating = document.getElementById("filterRating").value;
       const q = document.getElementById("filterSearch").value.trim().toLowerCase();
@@ -389,32 +430,47 @@
         if (q && !e.nombre.toLowerCase().includes(q) && !e.desc.toLowerCase().includes(q)) return false;
         return true;
       }).forEach(e => {
+        const tasaPlazo = e.tasas[plazoSel] ?? e.tasas[360];
         const card = document.createElement("div");
         card.className = "entity-card";
         card.innerHTML = `
           <div>
             <div class="entity-top">
               <div class="entity-name">${e.nombre}</div>
-              <div class="entity-rate">${e.tasa.toFixed(2)}% E.A.</div>
+              <div class="entity-rate">${tasaPlazo.toFixed(2)}% E.A.</div>
             </div>
             <div class="tags">
               <span class="tag">${e.tipo}</span>
               <span class="tag rating">Riesgo: ${e.rating}</span>
+              <span class="tag">Plazo: ${plazoSel}d</span>
+            </div>
+            <div class="plazo-mini">
+              <div><span>90d</span><strong>${e.tasas[90].toFixed(2)}%</strong></div>
+              <div><span>180d</span><strong>${e.tasas[180].toFixed(2)}%</strong></div>
+              <div><span>360d</span><strong>${e.tasas[360].toFixed(2)}%</strong></div>
+              <div><span>&gt;360d</span><strong>${e.tasas[540].toFixed(2)}%</strong></div>
             </div>
             <p class="entity-desc">${e.desc}</p>
           </div>
           <div class="entity-footer">
             <span class="fogafin">Fogafín: ${e.fogafin}</span>
-            <button class="btn-primary" onclick="loadFromDir('${e.nombre}', ${e.tasa})">+ Agregar</button>
+            <button class="btn-primary" onclick="loadFromDir('${e.nombre}', ${plazoSel})">+ Agregar</button>
           </div>
         `;
         grid.appendChild(card);
       });
     }
 
-    window.loadFromDir = function(nombre, tasa) {
+    function populateDatalist() {
+      const dl = document.getElementById("bancosList");
+      dl.innerHTML = DIRECTORY.map(e => `<option value="${e.nombre}"></option>`).join("");
+    }
+
+    window.loadFromDir = function(nombre, plazo) {
+      const tasa = getRateByPlazo(nombre, plazo) ?? 12.00;
       document.getElementById("inBanco").value = nombre;
-      document.getElementById("inTasa").value = tasa;
+      document.getElementById("inPlazo").value = String(plazo);
+      document.getElementById("inTasa").value = tasa.toFixed(2);
       document.getElementById("inMonto").focus();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -458,14 +514,18 @@
       save();
       renderPortfolio();
       e.target.reset();
-      document.getElementById("inPlazo").value = 360;
+      document.getElementById("inPlazo").value = "360";
     });
 
+    document.getElementById("inPlazo").addEventListener("change", syncFormRateWithPlazo);
+    document.getElementById("inBanco").addEventListener("input", syncFormRateWithPlazo);
     document.getElementById("retencionInput").addEventListener("input", renderPortfolio);
+    document.getElementById("dirPlazoView").addEventListener("change", renderDirectory);
     document.getElementById("filterTipo").addEventListener("change", renderDirectory);
     document.getElementById("filterRating").addEventListener("change", renderDirectory);
     document.getElementById("filterSearch").addEventListener("input", renderDirectory);
 
+    populateDatalist();
     renderPortfolio();
     renderDirectory();
   </script>
